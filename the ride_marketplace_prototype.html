@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Jaz's In‑Game Item Marketplace — Prototype</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#0f1720; --muted:#9aa6b2; --accent:#3aa0ff; --glass: rgba(255,255,255,0.03);
+      --radius:14px; --max:1100px;
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial; background:linear-gradient(180deg,#07101a 0,#071018 100%); color:#e6eef6; margin:0; -webkit-font-smoothing:antialiased}
+    .wrap{max-width:var(--max); margin:28px auto; padding:22px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#7b63ff);display:flex;align-items:center;justify-content:center;font-weight:700}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+    .search, .select, .price{background:var(--card);border-radius:10px;padding:8px 12px;border:1px solid rgba(255,255,255,0.03)}
+    .search input{background:transparent;border:0;color:inherit;outline:0;width:260px}
+    .select select, .price input{background:transparent;border:0;color:inherit;outline:0}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .card{background:linear-gradient(180deg,var(--card),#0c1218);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 6px 18px rgba(2,6,12,0.6);cursor:pointer}
+    .thumb{height:120px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(0,0,0,0.2));display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted)}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+    .name{font-size:14px;font-weight:600}
+    .price{font-weight:700}
+    .tag{font-size:12px;padding:4px 8px;border-radius:999px;background:var(--glass);color:var(--muted);}
+
+    /* modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px}
+    .modal.show{display:flex}
+    .sheet{width:100%;max-width:760px;background:#071018;border-radius:16px;padding:18px;border:1px solid rgba(255,255,255,0.04)}
+    .sheet .row{display:flex;gap:12px}
+    .sheet .left{flex:1}
+    .sheet .right{width:320px}
+    .sheet h2{margin:0 0 8px}
+    .desc{color:var(--muted);font-size:13px}
+    .buy{display:flex;gap:8px;margin-top:18px}
+    .btn{padding:10px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#7b63ff);color:#031024}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    .admin{margin-top:18px;background:rgba(255,255,255,0.02);padding:12px;border-radius:10px}
+    textarea{width:100%;height:140px;background:transparent;border:1px dashed rgba(255,255,255,0.04);color:inherit;padding:8px;border-radius:8px}
+    small{color:var(--muted)}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+
+    @media(max-width:720px){.sheet .row{flex-direction:column}.search input{width:140px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">M</div>
+      <div>
+        <h1>Jaz's Item Shop — Prototype</h1>
+        <p class="lead">A simple listing site for your Discord sales. Click an item to see details & copy buy link.</p>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="search"><input id="q" placeholder="Search (e.g. Ducati, Drag, 2022)" /></div>
+      <div class="select">
+        <select id="tagFilter">
+          <option value="">All tags</option>
+          <option value="limited">Limited</option>
+          <option value="spinbike">Spinbike</option>
+        </select>
+      </div>
+      <div class="price"><input id="maxPrice" placeholder="Max price RM (leave empty)" type="number" /></div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><small>Discord contact:</small><input id="discord" placeholder="Discord#0000" style="background:transparent;border:0;color:inherit;outline:0;width:120px"/></div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+
+    <div class="admin">
+      <strong>Admin — quick edit JSON</strong>
+      <p><small>Paste a JSON array of items to replace listings (see sample below). Click "Load".</small></p>
+      <textarea id="jsonSrc">[
+  {"id":1,"name":"Thomas 1781 (limited)","price":50,"tag":"limited","year":2024},
+  {"id":2,"name":"Ducati Panigale V4r Elf Marc VDS Racing Team Wsbk 2024 (limited)","price":35,"tag":"limited","year":2024},
+  {"id":3,"name":"Bmw M 1000 RR ROKiT Motorrad WorldSBK Team 2024 (limited)","price":35,"tag":"limited","year":2024},
+  {"id":4,"name":"Yamaha YZ-F R1 GYTR GRT Team Wsbk 2023 (limited)","price":25,"tag":"limited","year":2023},
+  {"id":5,"name":"Suzuki GSX1300R Hayabusa Drag Edition 2022 (limited)","price":40,"tag":"drag","year":2022}
+]</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn primary" id="loadJson">Load</button>
+        <button class="btn ghost" id="exportJson">Export (copy)</button>
+      </div>
+    </div>
+
+    <footer>
+      <small>Prototype — no server. To go live: host this file on GitHub Pages or Netlify. Want me to deploy it for you?</small>
+    </footer>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" role="dialog" aria-hidden="true">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="mname">Item</h2><button id="close">✕</button></div>
+      <div class="row">
+        <div class="left">
+          <div class="thumb" id="mthumb">IMG</div>
+          <p class="desc" id="mdesc">Description / notes about this item go here.</p>
+        </div>
+        <div class="right">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div class="tag" id="mtag">Tag</div><div class="price" id="mprice">RM0</div></div>
+          <div class="buy">
+            <button class="btn primary" id="buyBtn">Buy via Discord</button>
+            <button class="btn ghost" id="copyBtn">Copy buy text</button>
+          </div>
+          <p style="margin-top:12px"><small>Click copy then paste into your Discord DM. The contact shown in header will be used as seller contact.</small></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Data & state ---
+    let items = []
+    const grid = document.getElementById('grid')
+    const q = document.getElementById('q')
+    const tagFilter = document.getElementById('tagFilter')
+    const maxPrice = document.getElementById('maxPrice')
+    const discordInput = document.getElementById('discord')
+
+    // load initial JSON from textarea
+    const jsonSrc = document.getElementById('jsonSrc')
+    const loadJson = document.getElementById('loadJson')
+    const exportJson = document.getElementById('exportJson')
+
+    const modal = document.getElementById('modal')
+    const mname = document.getElementById('mname')
+    const mthumb = document.getElementById('mthumb')
+    const mdesc = document.getElementById('mdesc')
+    const mtag = document.getElementById('mtag')
+    const mprice = document.getElementById('mprice')
+    const buyBtn = document.getElementById('buyBtn')
+    const copyBtn = document.getElementById('copyBtn')
+    const close = document.getElementById('close')
+
+    function render(){
+      const query = q.value.toLowerCase().trim()
+      const tag = tagFilter.value
+      const maxP = parseFloat(maxPrice.value) || Infinity
+      grid.innerHTML = ''
+      const filtered = items.filter(it=>{
+        if(tag && it.tag !== tag) return false
+        if(it.price > maxP) return false
+        if(!query) return true
+        return (it.name + ' ' + (it.year||'')).toLowerCase().includes(query)
+      })
+      if(filtered.length===0){grid.innerHTML='<div style="padding:18px;color:var(--muted)">No items found.</div>';return}
+      filtered.forEach(it=>{
+        const el = document.createElement('div')
+        el.className='card'
+        el.innerHTML = `
+          <div class="thumb">${it.thumb||it.name.split(' ').slice(0,2).join(' ')}</div>
+          <div style="margin-top:10px"><div class="name">${it.name}</div><div class="meta"><div class="tag">${it.tag||''}</div><div class="price">RM${it.price}</div></div></div>
+        `
+        el.addEventListener('click',()=>openItem(it))
+        grid.appendChild(el)
+      })
+    }
+
+    function openItem(it){
+      mname.textContent = it.name
+      mthumb.textContent = it.thumb||it.name.split(' ').slice(0,2).join(' ')
+      mdesc.textContent = it.desc || `Year: ${it.year||'—'}`
+      mtag.textContent = it.tag||'—'
+      mprice.textContent = 'RM'+it.price
+      modal.classList.add('show')
+
+      buyBtn.onclick = ()=>{
+        const contact = discordInput.value || 'Discord#0000'
+        // opens new tab to Discord (user will need to DM manually). We also auto-copy a template to clipboard
+        const template = `Hi, I want to buy "${it.name}" for RM${it.price}. Is it still available? Seller: ${contact}`
+        navigator.clipboard.writeText(template).then(()=>{
+          alert('Buy text copied to clipboard. Paste it into your Discord DM to contact the seller.')
+          window.open('https://discord.com/channels/@me','_blank')
+        })
+      }
+
+      copyBtn.onclick = ()=>{
+        const contact = discordInput.value || 'Discord#0000'
+        const template = `Hi, I want to buy "${it.name}" for RM${it.price}. Is it still available? Seller: ${contact}`
+        navigator.clipboard.writeText(template).then(()=>alert('Copied buy text'))
+      }
+    }
+
+    close.onclick = ()=>modal.classList.remove('show')
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) modal.classList.remove('show') })
+
+    // load from textarea
+    loadJson.addEventListener('click',()=>{
+      try{
+        const v = JSON.parse(jsonSrc.value)
+        if(!Array.isArray(v)) throw new Error('Not an array')
+        items = v.map((it,idx)=>({id:it.id||idx+1, name:it.name||('Item '+(idx+1)), price:it.price||0, tag:it.tag||'', year:it.year||'', desc:it.desc||'', thumb:it.thumb||''}))
+        render()
+        alert('Loaded '+items.length+' items')
+      }catch(err){alert('Invalid JSON: '+err.message)}
+    })
+
+    exportJson.addEventListener('click',()=>{
+      navigator.clipboard.writeText(JSON.stringify(items,null,2)).then(()=>alert('Listings copied to clipboard'))
+    })
+
+    // live filters
+    [q,tagFilter,maxPrice].forEach(el=>el.addEventListener('input',render))
+
+    // initial load
+    document.addEventListener('DOMContentLoaded',()=>{
+      try{ items = JSON.parse(jsonSrc.value) }catch(e){ items = [] }
+      render()
+    })
+  </script>
+</body>
+</html>
